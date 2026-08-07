@@ -603,12 +603,104 @@ function renderObservationList() {
   });
 }
 
+function normalizeAngle(angle) {
+  return ((angle % 360) + 360) % 360;
+}
+
+function parseStrikeAzimuth(value) {
+  if (value == null) return null;
+  const raw = String(value)
+    .trim()
+    .toUpperCase()
+    .replace(/[°º˚]/g, '')
+    .replace(/\s+/g, '')
+    .replace(/[－–—]/g, '-');
+  if (!raw) return null;
+
+  // Azimuth notation: 0–360° (e.g. 030, 120°, 315).
+  if (/^\d+(?:\.\d+)?$/.test(raw)) {
+    const number = Number(raw);
+    if (!Number.isFinite(number) || number < 0 || number > 360) return null;
+    return normalizeAngle(number) % 180;
+  }
+
+  // Cardinal strike shorthand. N-S is 0°, E-W is 90°.
+  if (/^(N-?S|S-?N|N|S)$/.test(raw)) return 0;
+  if (/^(E-?W|W-?E|E|W)$/.test(raw)) return 90;
+
+  // Quadrant notation such as N48W, N30E, S20W, E15N.
+  const match = raw.match(/^([NSEW])(\d+(?:\.\d+)?)([NSEW])$/);
+  if (!match) return null;
+  const start = match[1];
+  const angle = Number(match[2]);
+  const toward = match[3];
+  if (!Number.isFinite(angle) || angle < 0 || angle > 90 || start === toward) return null;
+
+  let azimuth = null;
+  if (start === 'N' && toward === 'E') azimuth = angle;
+  if (start === 'N' && toward === 'W') azimuth = 360 - angle;
+  if (start === 'S' && toward === 'E') azimuth = 180 - angle;
+  if (start === 'S' && toward === 'W') azimuth = 180 + angle;
+  if (start === 'E' && toward === 'N') azimuth = 90 - angle;
+  if (start === 'E' && toward === 'S') azimuth = 90 + angle;
+  if (start === 'W' && toward === 'N') azimuth = 270 + angle;
+  if (start === 'W' && toward === 'S') azimuth = 270 - angle;
+  return azimuth == null ? null : normalizeAngle(azimuth) % 180;
+}
+
+function dipDirectionAzimuth(value) {
+  const directions = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
+  return directions[String(value || '').trim().toUpperCase()] ?? null;
+}
+
+function createStrikeDipIcon(record, strikeAzimuth) {
+  const dipAzimuth = dipDirectionAzimuth(record.dipDirection);
+  const rotation = strikeAzimuth - 90;
+  let dipTick = '';
+
+  if (dipAzimuth != null) {
+    const diff = normalizeAngle(dipAzimuth - strikeAzimuth);
+    // A positive sine means the dip direction lies clockwise from strike
+    // (the +90° side); otherwise use the opposite side.
+    const side = Math.sin(diff * Math.PI / 180) >= 0 ? 1 : -1;
+    const y2 = 22 + (side * 11);
+    dipTick = `<line x1="24" y1="22" x2="24" y2="${y2}" class="strike-dip-tick" />`;
+  }
+
+  const dipLabel = Number.isFinite(Number(record.dip)) && record.dip !== null && record.dip !== ''
+    ? `<span class="strike-dip-angle">${escapeHtml(String(record.dip))}°</span>`
+    : '';
+
+  return L.divIcon({
+    className: 'strike-dip-leaflet-icon',
+    html: `
+      <div class="strike-dip-symbol" aria-label="走向 ${escapeHtml(String(record.strike))}${record.dip == null ? '' : `、傾斜 ${escapeHtml(String(record.dip))}度`}">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <g transform="rotate(${rotation} 24 22)">
+            <line x1="8" y1="22" x2="40" y2="22" class="strike-dip-strike" />
+            ${dipTick}
+          </g>
+          <circle cx="24" cy="22" r="2.5" class="strike-dip-center" />
+        </svg>
+        ${dipLabel}
+      </div>`,
+    iconSize: [62, 52],
+    iconAnchor: [31, 22],
+    popupAnchor: [0, -22],
+  });
+}
+
 function renderMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
   getActiveObservations().forEach((record) => {
-    const marker = L.marker([record.latitude, record.longitude]).addTo(markersLayer);
-    marker.bindPopup(`<strong>${escapeHtml(record.title)}</strong><br>${formatDate(record.observedAt)}<br><button class="popup-detail-btn" type="button">詳細を見る</button>`);
+    const strikeAzimuth = parseStrikeAzimuth(record.strike);
+    const options = strikeAzimuth == null ? {} : { icon: createStrikeDipIcon(record, strikeAzimuth) };
+    const marker = L.marker([record.latitude, record.longitude], options).addTo(markersLayer);
+    const structuralText = strikeAzimuth == null
+      ? ''
+      : `<br>走向 ${escapeHtml(record.strike || '')}${record.dip == null ? '' : ` ／ 傾斜 ${escapeHtml(String(record.dip))}° ${escapeHtml(record.dipDirection || '')}`}`;
+    marker.bindPopup(`<strong>${escapeHtml(record.title)}</strong><br>${formatDate(record.observedAt)}${structuralText}<br><button class="popup-detail-btn" type="button">詳細を見る</button>`);
     marker.on('popupopen', (event) => {
       const button = event.popup.getElement()?.querySelector('.popup-detail-btn');
       if (button) button.addEventListener('click', () => openDetail(record.id), { once: true });

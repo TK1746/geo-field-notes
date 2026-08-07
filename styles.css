@@ -312,3 +312,48 @@ textarea { resize: vertical; }
   .nav-item span:last-child { font-size: 9px; }
   .header-action { padding: 0 10px; font-size: 12px; }
 }
+
+/* Geological strike-and-dip symbols on the map */
+.strike-dip-leaflet-icon {
+  background: transparent;
+  border: 0;
+}
+.strike-dip-symbol {
+  position: relative;
+  width: 62px;
+  height: 52px;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 1px rgba(255,255,255,.95)) drop-shadow(0 0 2px rgba(255,255,255,.95));
+}
+.strike-dip-symbol svg {
+  position: absolute;
+  left: 7px;
+  top: 0;
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+}
+.strike-dip-strike,
+.strike-dip-tick {
+  stroke: #111;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.strike-dip-center {
+  fill: #111;
+}
+.strike-dip-angle {
+  position: absolute;
+  left: 45px;
+  top: 25px;
+  min-width: 24px;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: rgba(255,255,255,.88);
+  color: #111;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+}
