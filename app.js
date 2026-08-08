@@ -37,6 +37,7 @@ const els = {
   recordCount: $('recordCount'),
   searchInput: $('searchInput'),
   photoInput: $('photoInput'),
+  cameraPhotoInput: $('cameraPhotoInput'),
   photoPreview: $('photoPreview'),
   photoCountText: $('photoCountText'),
   projectList: $('projectList'),
@@ -79,6 +80,7 @@ function bindEvents() {
   els.recordForm.addEventListener('submit', saveRecord);
   els.recordForm.addEventListener('input', saveDraft);
   els.photoInput.addEventListener('change', handlePhotos);
+  els.cameraPhotoInput.addEventListener('change', handlePhotos);
   els.searchInput.addEventListener('input', renderObservationList);
   els.listProjectSelect.addEventListener('change', () => setActiveProject(els.listProjectSelect.value, false));
   $('deleteRecordBtn').addEventListener('click', deleteCurrentRecord);
@@ -474,14 +476,33 @@ function openRecordDialog(record = null) {
 
 async function handlePhotos(event) {
   const files = [...event.target.files];
+  let added = 0;
+  let failed = 0;
+
   for (const file of files) {
-    if (!file.type.startsWith('image/')) continue;
-    const dataUrl = await compressImage(file, 1600, 0.82);
-    selectedPhotos.push({ id: crypto.randomUUID(), name: file.name, type: 'image/jpeg', dataUrl });
+    if (!file.type.startsWith('image/')) {
+      failed += 1;
+      continue;
+    }
+    try {
+      const dataUrl = await compressImage(file, 1600, 0.82);
+      selectedPhotos.push({ id: crypto.randomUUID(), name: file.name, type: 'image/jpeg', dataUrl });
+      added += 1;
+    } catch (error) {
+      console.warn('写真を読み込めませんでした:', file.name, error);
+      failed += 1;
+    }
   }
+
   event.target.value = '';
   renderPhotoPreview();
   saveDraft();
+
+  if (failed > 0) {
+    showToast(`${added}枚追加しました。${failed}枚は読み込めませんでした。`);
+  } else if (added > 0) {
+    showToast(`${added}枚の写真を追加しました。`);
+  }
 }
 
 function compressImage(file, maxSize, quality) {

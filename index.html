@@ -233,10 +233,16 @@
             <span>写真</span>
             <span id="photoCountText" class="helper">0枚</span>
           </div>
-          <label class="camera-btn">
-            <span>📷 写真を追加</span>
-            <input id="photoInput" type="file" accept="image/*" capture="environment" multiple />
-          </label>
+          <div class="photo-source-actions">
+            <label class="camera-btn">
+              <span>📷 カメラで撮影</span>
+              <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" />
+            </label>
+            <label class="camera-btn">
+              <span>🖼️ アルバムから選択</span>
+              <input id="photoInput" type="file" accept="image/*" multiple />
+            </label>
+          </div>
           <div id="photoPreview" class="photo-preview"></div>
         </div>
       </div>

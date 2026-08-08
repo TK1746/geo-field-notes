@@ -266,6 +266,7 @@ textarea { resize: vertical; }
 .inline-unit span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .label-row { display: flex; justify-content: space-between; }
 .helper { font-weight: 500; }
+.photo-source-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .camera-btn { min-height: 50px; border: 1px dashed var(--brand); background: var(--surface-soft); color: var(--brand); border-radius: 15px; display: grid; place-items: center; font-weight: 900; }
 .camera-btn input { display: none; }
 .photo-preview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -357,3 +358,5 @@ textarea { resize: vertical; }
   line-height: 1.2;
   white-space: nowrap;
 }
+
+@media (max-width: 380px) { .photo-source-actions { grid-template-columns: 1fr; } }
